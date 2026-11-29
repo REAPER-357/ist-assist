@@ -1,19 +1,26 @@
 {
   "name": "ist-assist",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "IST Assist - IELTS Speaking Test Assistant",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node scripts/build.mjs",
+    "android:add": "cap add android && node scripts/patch-android.mjs",
+    "android:sync": "node scripts/build.mjs && cap sync android && node scripts/patch-android.mjs",
+    "android:open": "cap open android"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "@capacitor/android": "^8.6.0",
-    "@capacitor/core": "^8.6.0"
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/share": "^8.0.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.0"
+    "@capacitor/cli": "^8.6.0",
+    "tailwindcss": "^3.4.17",
+    "xlsx": "0.18.5"
   }
 }
