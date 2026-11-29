@@ -127,6 +127,25 @@ function fixImgs(root) {
 
 /* ============================== BUILT-IN QUESTION BANK ============================== */
 function C(t, b, f) { return { t: t, b: b, f: f }; }
+const BK_EXTRA = [
+  C("Describe a park or garden you like to visit.",["where it is","how you get there","what you can do there","and say why you like it"],["Why do people like to spend time in parks?","Are there enough green spaces in your town?","Do children spend enough time outdoors these days?","Should cities build more parks, or more buildings?"]),
+  C("Describe a sport or game you enjoy.",["what it is","who you play it with","how often you play it","and say why you enjoy it"],["Why is sport good for young people?","Do you prefer team sports or individual sports?","Should every student have to play a sport at school?","Why do some people prefer to watch sport rather than play it?"]),
+  C("Describe a film or TV show you enjoyed.",["what it was","who was in it","what happened in it","and say why you enjoyed it"],["Why do so many people like watching films?","Do you think films are better at the cinema or at home?","Can films or TV teach people anything useful?","Do young people watch too much TV?"]),
+  C("Describe a time you were late.",["where you were going","why you were late","what happened when you arrived","and say how you felt about it"],["Why are some people always late?","Is being on time important in your culture?","How can people use their time better?","Should schools punish students who are late?"]),
+  C("Describe your favourite season of the year.",["which season it is","what the weather is like","what you do in this season","and say why you like it"],["How does the weather change what people do?","Do you think weather affects people's mood?","What kind of weather is best for studying?","Are the seasons changing in your country?"]),
+  C("Describe a market or shop you often go to.",["where it is","what it sells","who you go with","and say why you like going there"],["Do people prefer shopping online or in shops?","How has shopping changed in your country?","Why do some people enjoy shopping more than others?","Is it better to buy local products or imported ones?"]),
+  C("Describe a song or piece of music you like.",["what it is","when you first heard it","what it sounds like","and say why you like it"],["Why is music important to many people?","Do young people and old people like the same music?","Is it good to learn a musical instrument at school?","Can music help people study or work?"]),
+  C("Describe a neighbour you know.",["who this person is","how long you have known them","what they are like","and say how you feel about them"],["Do people know their neighbours well in your country?","Why do some people not talk to their neighbours?","How can neighbours help each other?","Is it better to live in a big city or a small town?"]),
+  C("Describe a time you got lost.",["where you were","who you were with","how you found your way","and say how you felt"],["How do people find their way around today?","Do you think maps on phones make people less able to find their way?","Is it a good idea for children to learn to read maps?","What should a person do if they get lost in a new place?"]),
+  C("Describe a website or app you use often.",["what it is","what you use it for","how often you use it","and say why it is useful"],["How has the internet changed the way students learn?","Do you think people spend too much time on their phones?","What are the good and bad points of social media?","Will apps replace teachers one day?"]),
+  C("Describe a job you would like to do in the future.",["what the job is","what you would do every day","what you need to study","and say why you would like it"],["How do young people choose their jobs?","Is it more important to earn a lot of money or to enjoy your job?","What jobs will be popular in the future?","Should students start thinking about their career at school?"]),
+  C("Describe a school subject you enjoy.",["what it is","what you learn in it","who teaches it","and say why you enjoy it"],["Why do some students find some subjects difficult?","Which subjects are the most useful for the future?","Should students be allowed to choose all their subjects?","How could schools make lessons more interesting?"]),
+  C("Describe something you would like to buy.",["what it is","where you would buy it","how much it costs","and say why you want it"],["Do young people spend too much money?","Is it a good idea for teenagers to save money?","Why do people like to buy new things?","Do advertisements make people buy things they do not need?"]),
+  C("Describe a birthday party you went to.",["whose party it was","where it was","what you did there","and say if you enjoyed it"],["How do people in your country celebrate birthdays?","Why do people like to celebrate special days?","Are big parties better than small ones?","Do children today get too many presents?"]),
+  C("Describe a vehicle you would like to own.",["what kind of vehicle it is","what it looks like","where you would go in it","and say why you would like it"],["How do most people travel in your town?","What are the good and bad points of owning a car?","Should people use public transport more to protect the environment?","How will transport change in the future?"]),
+  C("Describe a new food you tried.",["what the food was","where you ate it","what it tasted like","and say whether you would eat it again"],["Why do some people not like to try new food?","Is food in your country changing?","Is it better to cook at home or to eat out?","Should schools teach students how to cook?"])
+];
+
 const BK = {
   friendly: [
     "How are you today?","How did you get to school today?","Did you have breakfast this morning?","What did you have for breakfast?","What time did you get up today?",
@@ -216,11 +235,11 @@ const LS = 'ist_assist_v2';
 function defSettings() {
   return { theme: 'black', accent: '#10b981', nFriendly: 3, nP1: 6, nP3: 4, sound: true, fullBand: 9, lastBand: 6, scoring: 'band',
     audio: { mode: 'download', kbps: 24 },
-    ai: { stt: 'whisper', sttModel: 'Xenova/whisper-base.en', provider: 'none', key: '', keyStore: {}, modelStore: {}, model: 'claude-sonnet-5-5', base: 'http://localhost:11434/v1', auto: true } };
+    ai: { key: '', model: 'gemini-3.6-flash', auto: true } };
 }
 function flatCards(c) { if (Array.isArray(c)) return c; const out = [], seen = {}; Object.keys(c || {}).forEach(function (b) { (c[b] || []).forEach(function (x) { const k = String(x.t).toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(x); } }); }); return out; }
-function freshBank() { return JSON.parse(JSON.stringify({ friendly: BK.friendly, p1: BK.p1, cards: flatCards(BK.cards) })); }
-function defaults() { return { classes: [], tests: [], queue: [], used: {}, bank: freshBank(), settings: defSettings() }; }
+function freshBank() { return JSON.parse(JSON.stringify({ friendly: BK.friendly, p1: BK.p1, cards: flatCards(BK.cards).concat(BK_EXTRA) })); }
+function defaults() { return { classes: [], tests: [], queue: [], used: {}, bankV: 2, bank: freshBank(), settings: defSettings() }; }
 function calcBand(sc) { const avg = (sc.fc + sc.lr + sc.gra + sc.pr) / 4; return Math.round(avg * 2) / 2; }
 function recalc(t, fb) {
   const sc = t.scores;
@@ -259,8 +278,10 @@ function load() {
       const o = Object.assign(d, raw), rs = raw.settings || {};
       o.settings = Object.assign(defSettings(), rs);
       o.settings.audio = Object.assign(defSettings().audio, rs.audio || {});
-      o.settings.ai = Object.assign(defSettings().ai, rs.ai || {});
+      const ra = rs.ai || {}, gem = ra.provider === 'gemini';
+      o.settings.ai = { key: gem ? (ra.key || '') : (ra.key && /^AIza/.test(ra.key) ? ra.key : ''), model: gem && ra.model ? ra.model : 'gemini-3.6-flash', auto: ra.auto !== false };
       o.bank = o.bank || {}; o.bank.friendly = o.bank.friendly || []; o.bank.p1 = o.bank.p1 || []; o.bank.cards = flatCards(o.bank.cards);
+      if ((raw.bankV || 0) < 2) { BK_EXTRA.forEach(function (c) { if (!o.bank.cards.some(function (x) { return x.t.toLowerCase() === c.t.toLowerCase(); })) o.bank.cards.push(JSON.parse(JSON.stringify(c))); }); o.bankV = 2; }
       return o;
     }
     const old = localStorage.getItem('ist_assist_v1');
@@ -378,16 +399,17 @@ function afterRender() {
   if (V.name === 'result') {
     const t = S.tests.find(function (x) { return x.id === V.testId; });
     if (t && t.audio) audioGet(t.id).then(function (b) {
-      const el = $('#audioEl'); if (!b || !el) return;
-      /* Browser-recorded webm has no duration header (duration = Infinity), which breaks the seek bar.
-         Forcing a seek to the end makes the browser work out the real length. */
+      const el = $('#audioEl'), sk = $('#apSeek'), pb = $('#apPlay'), tm = $('#apTime'); if (!b || !el || !sk) return;
+      const total = function () { return isFinite(el.duration) && el.duration > 0 ? el.duration : (t.dur || 0); };
+      const draw = function () { const d = Math.max(total(), el.currentTime); sk.max = d || 1; sk.value = el.currentTime; tm.textContent = fmt(Math.floor(el.currentTime)) + ' / ' + fmt(Math.floor(d)); };
       let fixing = false;
-      el.addEventListener('loadedmetadata', function () {
-        if (el.duration === Infinity || isNaN(el.duration)) { fixing = true; el.currentTime = 1e101; }
-      });
-      el.addEventListener('timeupdate', function () {
-        if (fixing) { fixing = false; el.currentTime = 0; }
-      });
+      /* webm from the browser recorder has no length header (duration = Infinity); jumping to the end makes the browser work it out */
+      el.addEventListener('loadedmetadata', function () { if (!isFinite(el.duration)) { fixing = true; el.currentTime = 1e101; } draw(); });
+      el.addEventListener('timeupdate', function () { if (fixing) { fixing = false; el.currentTime = 0; } draw(); });
+      el.addEventListener('play', function () { pb.innerHTML = ic('pause', 18); });
+      el.addEventListener('pause', function () { pb.innerHTML = ic('play', 18); });
+      el.addEventListener('ended', function () { pb.innerHTML = ic('play', 18); el.currentTime = 0; });
+      sk.addEventListener('input', function () { el.currentTime = parseFloat(sk.value); draw(); });
       el.src = URL.createObjectURL(b);
     }).catch(function () {});
   }
@@ -402,7 +424,7 @@ function viewHome() {
   if (!S.classes.length) h += '<div class="card p-6 text-center space-y-3"><div class="accent-text flex justify-center">' + ic('users', 38) + '</div><p class="font-bold">No grades yet</p><p class="text-xs muted max-w-xs mx-auto">Create a grade (e.g. Grade 7), then paste your student names in, one per line.</p></div>';
   S.classes.forEach(function (c) {
     const n = S.tests.filter(function (t) { return t.classId === c.id; }).length;
-    h += '<button class="card w-full p-4 text-left flex items-center justify-between gap-3" data-act="openClass" data-id="' + c.id + '"><div class="min-w-0"><div class="font-bold text-sm truncate">' + esc(c.name) + '</div><div class="text-[11px] muted">' + c.students.length + ' students · ' + n + ' tests' + (c.webhook ? ' · Sheets linked' : '') + '</div></div>' + ic('next', 18) + '</button>';
+    h += '<button class="card w-full p-4 text-left flex items-center justify-between gap-3" data-act="openClass" data-id="' + c.id + '"><div class="min-w-0"><div class="font-bold text-sm truncate">' + esc(c.name) + '</div><div class="text-[11px] muted">' + c.students.length + ' students · ' + n + ' tests' + '</div></div>' + ic('next', 18) + '</button>';
   });
   return h;
 }
@@ -440,8 +462,7 @@ function classModal(id) {
   sheet(sheetHead(c ? 'Edit grade' : 'New grade') +
     '<div class="space-y-1"><label class="text-xs font-semibold muted">Grade name</label><input id="cmName" class="inp" placeholder="e.g. Grade 7" value="' + esc(c ? c.name : '') + '"></div>' +
     '<div class="space-y-1"><label class="text-xs font-semibold muted">Students (paste a column from Excel/Sheets, one name per line)</label><textarea id="cmNames" class="inp" rows="9" placeholder="Sok Dara&#10;Chan Sophea">' + esc(c ? c.students.map(function (s) { return s.name; }).join('\n') : '') + '</textarea></div>' +
-    '<div class="space-y-1"><label class="text-xs font-semibold muted">Google Sheets webhook for this grade (optional)</label><input id="cmHook" class="inp" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(c ? c.webhook : '') + '"></div>' +
-    (c ? '<div class="flex gap-2"><button class="btn flex-1" data-act="syncClass" data-id="' + c.id + '">' + ic('cloud', 14) + ' Send all results</button><button class="btn btn-danger" data-act="delClass" data-id="' + c.id + '">' + ic('trash', 14) + ' Delete grade</button></div>' : '') +
+    (c ? '<button class="btn btn-danger w-full" data-act="delClass" data-id="' + c.id + '">' + ic('trash', 14) + ' Delete grade</button>' : '') +
     '<button class="btn btn-acc btn-lg w-full" data-act="saveClass" data-id="' + (c ? c.id : '') + '">' + ic('check', 18) + ' Save</button>');
 }
 
@@ -508,7 +529,7 @@ function beginSetup(sid) {
     q: { friendly: pickFresh('friendly', S.bank.friendly, o.nFriendly), p1: pickFresh('p1', S.bank.p1, o.nP1), p3: card.f.slice(0, o.nP3) } };
   closeSheet(); $('#testView').classList.remove('hidden'); renderTest();
 }
-function recMime() { const c = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']; for (let i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} } return ''; }
+function recMime() { const c = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus']; for (let i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} } return ''; }
 async function recStart() {
   if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('This browser cannot record audio.');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
@@ -671,39 +692,14 @@ const CRIT = [
     ['4', 'Limited range; mispronunciation often causes difficulty.'],
     ['≤3', 'Frequently unintelligible.']]]
 ];
-var PROG = {};
-function pgText(t) {
-  const p = PROG[t.id] || {}, a = S.settings.ai;
-  if (p.busy) return '<span class="accent-text">' + esc(p.msg || 'Working…') + '</span>';
-  if (p.err) return '<span style="color:#f87171">' + esc(p.err) + '</span>';
-  if (!t.audio && !t.transcript) return 'No recording or transcript yet. Type or paste a transcript to use AI grading.';
-  if (a.provider === 'none') return 'AI grading is not set up (Settings → AI grading). You can grade by hand below.';
-  if (t.ai) return 'AI scores and feedback were drafted. Check them and edit anything.';
-  if (a.provider === 'gemini' && t.audio) return 'Ready to grade from the recording.';
-  return t.transcript ? 'Ready to grade.' : 'Ready to transcribe.';
-}
-function pgBtns(t) {
-  const p = PROG[t.id] || {}, a = S.settings.ai; if (p.busy) return '';
-  let h = '';
-  if (t.audio && a.stt === 'whisper') h += '<button class="btn" data-act="aiStt" data-id="' + t.id + '">' + ic('mic', 14) + ' ' + (t.transcript ? 'Transcribe again' : 'Transcribe') + '</button>';
-  if (a.provider !== 'none') h += '<button class="btn btn-acc" data-act="aiGrade" data-id="' + t.id + '">' + ic('spark', 14) + ' ' + (t.ai ? 'Grade again' : 'Grade with AI') + '</button>';
-  if (a.provider === 'none' || a.stt !== 'whisper') h += '<button class="btn" data-act="settings">' + ic('gear', 14) + ' AI settings</button>';
-  return h;
-}
-function aiLine(t, k) {
-  if (!t.ai) return '';
-  if (k === 'pr') return 'Pronunciation can\'t be judged from text. Listen to the recording and set this yourself.';
-  return 'AI suggested ' + t.ai[k].toFixed(1) + (t.ai.reasons && t.ai.reasons[k] ? ' — ' + esc(t.ai.reasons[k]) : '');
-}
 function viewResult(t) {
   let h = '<div class="flex items-center justify-between gap-2">' + backBtn('Back') + '<span id="saveBadge" class="chip ' + (t.saved ? 'on' : '') + '">' + (t.saved ? 'Saved' : 'Unsaved') + '</span></div>' +
     '<div><h2 class="text-lg font-bold">' + esc(t.studentName) + '</h2><div class="text-[11px] muted">' + esc(t.className) + ' · ' + esc(t.date) + (t.time ? ' ' + esc(t.time) : '') + '</div></div>';
-  h += '<div class="card p-3 space-y-2"><div class="text-xs font-semibold">Recording</div>' + (t.audio ? '<audio id="audioEl" controls class="w-full"></audio><button class="btn w-full" data-act="saveAudio" data-id="' + t.id + '">' + ic('download', 14) + ' Save audio file</button><div id="audFile" class="text-[11px] muted">' + esc(t.audioFile) + '</div>' : '<div class="text-xs muted">No recording for this test.</div>') + '</div>';
+  h += '<div class="card p-3 space-y-2"><div class="text-xs font-semibold">Recording</div>' + (t.audio ? '<audio id="audioEl" preload="metadata" class="hidden"></audio><div class="flex items-center gap-3"><button class="btn" id="apPlay" data-act="apPlay" aria-label="Play or pause">' + ic('play', 18) + '</button><input id="apSeek" type="range" min="0" max="' + (t.dur || 1) + '" step="0.1" value="0" class="flex-1"><span id="apTime" class="text-xs font-mono muted">0:00 / ' + fmt(t.dur || 0) + '</span></div><button class="btn w-full" data-act="saveAudio" data-id="' + t.id + '">' + ic('download', 14) + ' Save audio file</button><div id="audFile" class="text-[11px] muted">' + esc(t.audioFile) + '</div>' : '<div class="text-xs muted">No recording for this test.</div>') + '</div>';
   h += '<div class="card p-3 space-y-2"><div class="text-xs font-semibold accent-text">' + ic('spark', 14) + ' AI assistant</div><div id="pgMsg" class="text-xs muted">' + pgText(t) + '</div><div id="pgBtns" class="flex flex-wrap gap-2">' + pgBtns(t) + '</div></div>';
-  h += '<div class="space-y-1"><label class="text-xs font-semibold muted">Transcript (examiner and student mixed; edit freely)</label><textarea id="tr" class="inp" rows="5" data-inp="transcript" placeholder="Paste or type what was said, or let the AI transcribe the recording.">' + esc(t.transcript) + '</textarea></div>';
   CRIT.forEach(function (c) {
     const k = c[0];
-    h += '<div class="card p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-sm font-semibold">' + c[1] + '</div><div class="text-[11px] muted">' + c[2] + (t.mode === 'school' ? ' · score out of 10' : '') + '</div></div><div class="flex items-center gap-2"><button class="btn" data-act="sc" data-k="' + k + '" data-d="-0.5" aria-label="Decrease">−</button><div id="sc_' + k + '" class="w-10 text-center text-lg font-bold">' + t.scores[k].toFixed(1) + '</div><button class="btn" data-act="sc" data-k="' + k + '" data-d="0.5" aria-label="Increase">+</button></div></div>' +
+    h += '<div class="card p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-sm font-semibold">' + c[1] + '</div><div class="text-[11px] muted">' + c[2] + '' + '</div></div>' + (t.mode === 'school' ? '<div id="sc_' + k + '" class="text-lg font-bold">' + fmtN(t.scores[k]) + ' / 10</div></div><input type="range" class="w-full" min="1" max="10" step="0.5" value="' + t.scores[k] + '" data-inp="slider" data-k="' + k + '" id="sl_' + k + '">' : '<div class="flex items-center gap-2"><button class="btn" data-act="sc" data-k="' + k + '" data-d="-0.5" aria-label="Decrease">−</button><div id="sc_' + k + '" class="w-10 text-center text-lg font-bold">' + t.scores[k].toFixed(1) + '</div><button class="btn" data-act="sc" data-k="' + k + '" data-d="0.5" aria-label="Increase">+</button></div></div>') +
       '<div id="ai_' + k + '" class="text-[11px] muted">' + aiLine(t, k) + '</div><details class="text-[11px]"><summary class="cursor-pointer muted">' + ic('info', 12) + ' What each band looks like</summary><div class="pt-2 space-y-1">' + c[3].map(function (r) { return '<div><b>' + r[0] + '</b> ' + esc(r[1]) + '</div>'; }).join('') + '</div></details></div>';
   });
   h += '<div class="card p-4 text-center" style="border-color:var(--accent-color)"><div class="text-xs muted">' + (t.mode === 'school' ? 'Total: the four scores out of 10 added up' : 'Overall band (average of the four, rounded to the nearest half)') + '</div><div id="ov_band" class="text-4xl font-extrabold accent-text">' + ovNum(t) + '</div><div id="ov_pct" class="text-sm font-semibold">' + t.pct + '%</div></div>';
@@ -711,12 +707,17 @@ function viewResult(t) {
     '<div class="space-y-1"><label class="text-xs font-semibold muted">Follow-up response (next steps)</label><textarea id="fu" class="inp" rows="5" data-inp="followup">' + esc(t.followup) + '</textarea></div>' +
     '<div class="space-y-1"><label class="text-xs font-semibold muted">Examiner notes</label><textarea id="nt" class="inp" rows="3" data-inp="notes">' + esc(t.notes) + '</textarea></div>' +
     '<button class="btn btn-acc btn-lg w-full" data-act="saveRes" data-id="' + t.id + '">' + ic('save', 18) + ' Save result</button>' +
-    '<div class="grid grid-cols-2 gap-2"><button class="btn btn-lg" data-act="share" data-id="' + t.id + '">' + ic('share', 18) + ' Share PNG</button><button class="btn btn-lg btn-danger" data-act="delTest" data-id="' + t.id + '">' + ic('trash', 18) + ' Delete</button></div>';
+    '<div class="grid grid-cols-2 gap-2"><button class="btn btn-lg" data-act="exportTest" data-id="' + t.id + '">' + ic('download', 18) + ' Export XLSX</button><button class="btn btn-lg" data-act="share" data-id="' + t.id + '">' + ic('share', 18) + ' Share PNG</button></div><button class="btn btn-lg btn-danger w-full" data-act="delTest" data-id="' + t.id + '">' + ic('trash', 18) + ' Delete</button>';
   return h;
 }
 function setVal(sel, v) { const e = $(sel); if (e && document.activeElement !== e) e.value = v; }
 function patchScores(t) {
-  CRIT.forEach(function (c) { const e = $('#sc_' + c[0]); if (e) e.textContent = t.scores[c[0]].toFixed(1); const a = $('#ai_' + c[0]); if (a) a.innerHTML = aiLine(t, c[0]); });
+  CRIT.forEach(function (c) {
+    const k = c[0], e = $('#sc_' + k), sl = $('#sl_' + k);
+    if (e) e.textContent = t.mode === 'school' ? fmtN(t.scores[k]) + ' / 10' : t.scores[k].toFixed(1);
+    if (sl && document.activeElement !== sl) sl.value = t.scores[k];
+    const a = $('#ai_' + k); if (a) a.innerHTML = aiLine(t, k);
+  });
   const b = $('#ov_band'); if (b) b.textContent = ovNum(t);
   const p = $('#ov_pct'); if (p) p.textContent = t.pct + '%';
 }
@@ -726,7 +727,7 @@ function patchResult(id) {
   const t = S.tests.find(function (x) { return x.id === id; }); if (!t) return;
   const m = $('#pgMsg'); if (m) m.innerHTML = pgText(t);
   const b = $('#pgBtns'); if (b) b.innerHTML = pgBtns(t);
-  setVal('#tr', t.transcript); setVal('#fb', t.feedback); setVal('#fu', t.followup);
+  setVal('#fb', t.feedback); setVal('#fu', t.followup);
   const af = $('#audFile'); if (af) af.textContent = t.audioFile || '';
   patchScores(t); setBadge(t);
 }
@@ -790,35 +791,29 @@ async function shareResult(t) {
   download(name, blob); toast('Image saved: ' + name);
 }
 
-/* ============================== AI (transcribe + grade) ============================== */
-let WK = null;
-function getWorker() {
-  if (WK) return WK;
-  const code = "import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';\nenv.allowLocalModels = false;\nlet asr = null, cur = '';\nself.onmessage = async (e) => {\n  const m = e.data;\n  try {\n    if (m.type !== 'run') return;\n    if (!asr || cur !== m.model) { asr = await pipeline('automatic-speech-recognition', m.model, { progress_callback: (p) => self.postMessage({ type: 'progress', p: p }) }); cur = m.model; }\n    const out = await asr(m.audio, { chunk_length_s: 30, stride_length_s: 5 });\n    self.postMessage({ type: 'done', text: (out && out.text) || '' });\n  } catch (err) { self.postMessage({ type: 'error', error: String((err && err.message) || err) }); }\n};";
-  WK = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), { type: 'module' });
-  return WK;
-}
+
+/* ============================== AI GRADING (Gemini listens to the recording) ============================== */
+var PROG = {};
 function setProg(id, o) { PROG[id] = Object.assign({}, PROG[id] || {}, o); if (V.name === 'result' && V.testId === id) { const m = $('#pgMsg'); if (m) m.innerHTML = pgText(S.tests.find(function (x) { return x.id === id; })); } }
-async function transcribe(t) {
-  const blob = await audioGet(t.id); if (!blob) throw new Error('No recording found for this test.');
-  setProg(t.id, { msg: 'Preparing audio…' });
-  const AC2 = window.AudioContext || window.webkitAudioContext;
-  const ctx = new AC2({ sampleRate: 16000 });
-  let buf; try { buf = await ctx.decodeAudioData(await blob.arrayBuffer()); } catch (e) { throw new Error('This browser could not read the recording for transcription.'); }
-  try { ctx.close(); } catch (e) {}
-  const f32 = new Float32Array(buf.getChannelData(0));
-  return new Promise(function (res, rej) {
-    let w; try { w = getWorker(); } catch (e) { rej(new Error('On-device transcription is not supported in this browser.')); return; }
-    w.onmessage = function (ev) {
-      const m = ev.data;
-      if (m.type === 'progress') { const p = m.p || {}; if (p.status === 'progress' && p.progress != null) setProg(t.id, { msg: 'Downloading speech model… ' + Math.round(p.progress) + '%' }); else if (p.status === 'ready') setProg(t.id, { msg: 'Transcribing… this can take a few minutes' }); }
-      else if (m.type === 'done') res(m.text); else if (m.type === 'error') rej(new Error(m.error));
-    };
-    w.onerror = function () { WK = null; rej(new Error('Could not start the speech model. It needs internet the first time.')); };
-    setProg(t.id, { msg: 'Loading speech model (first time downloads about 80 MB)…' });
-    w.postMessage({ type: 'run', model: S.settings.ai.sttModel, audio: f32 }, [f32.buffer]);
-  });
+function pgText(t) {
+  const p = PROG[t.id] || {}, a = S.settings.ai;
+  if (p.busy) return '<span class="accent-text">' + esc(p.msg || 'Working…') + '</span>';
+  if (p.err) return '<span style="color:#f87171">' + esc(p.err) + '</span>';
+  if (!t.audio) return 'There is no recording for this test, so the AI has nothing to listen to. Grade by hand below.';
+  if (!a.key) return 'AI grading is not set up (Settings → AI grading). You can grade by hand below.';
+  if (t.ai) return 'The AI listened to the recording and drafted the scores and feedback. Check them and edit anything.';
+  return 'Ready to grade from the recording.';
 }
+function pgBtns(t) {
+  const p = PROG[t.id] || {}, a = S.settings.ai; if (p.busy) return '';
+  if (t.audio && a.key) return '<button class="btn btn-acc" data-act="aiGrade" data-id="' + t.id + '">' + ic('spark', 14) + ' ' + (t.ai ? 'Grade again' : 'Grade with AI') + '</button>';
+  return '<button class="btn" data-act="settings">' + ic('gear', 14) + ' AI settings</button>';
+}
+function aiLine(t, k) {
+  if (!t.ai || t.ai[k] == null) return '';
+  return 'AI suggested ' + fmtN(t.ai[k]) + (t.ai.reasons && t.ai.reasons[k] ? ' — ' + esc(t.ai.reasons[k]) : '');
+}
+
 async function wavB64(blob, dur) {
   const secs = Math.max(30, dur || 600);
   const rate = Math.max(8000, Math.min(16000, Math.floor(18e6 / (2.68 * secs))));
@@ -851,116 +846,69 @@ async function geminiCall(system, user, blob, t) {
   if (!txt) throw new Error('Gemini returned no answer' + (c && c.finishReason ? ' (' + c.finishReason + ')' : '') + '.');
   return txt;
 }
-async function llm(system, user) {
-  const a = S.settings.ai;
-  try {
-    if (a.provider === 'gemini') return await geminiCall(system, user, null);
-    if (a.provider === 'anthropic') {
-      if (!a.key) throw new Error('Add your Anthropic API key in Settings → AI grading.');
-      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': a.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: a.model || 'claude-sonnet-5-5', max_tokens: 1800, system: system, messages: [{ role: 'user', content: user }] }) });
-      if (!r.ok) throw new Error('AI error ' + r.status + ': ' + (await r.text()).slice(0, 180));
-      const j = await r.json(); return (j.content || []).map(function (c) { return c.text || ''; }).join('');
-    }
-    if (a.provider === 'openai') {
-      const base = String(a.base || '').replace(/\/+$/, ''); if (!base) throw new Error('Add the server address in Settings → AI grading.');
-      const hd = { 'content-type': 'application/json' }; if (a.key) hd.Authorization = 'Bearer ' + a.key;
-      const r = await fetch(base + '/chat/completions', { method: 'POST', headers: hd, body: JSON.stringify({ model: a.model, temperature: 0.2, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
-      if (!r.ok) throw new Error('AI error ' + r.status + ': ' + (await r.text()).slice(0, 180));
-      const j = await r.json(); return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
-    }
-  } catch (e) { if (e instanceof TypeError) throw new Error('Could not reach the AI service. Check your internet or the server address.'); throw e; }
-  throw new Error('Pick an AI provider in Settings → AI grading.');
-}
-function buildPrompt(t, audio) {
+function buildPrompt(t) {
   const school = t.mode === 'school', q = t.q || {}, L = [];
-  const scale = school ? 'Scores are out of 10 in steps of 0.5. This is a school speaking test for ' + (t.className || 'a school class') + ', not the official IELTS exam, so judge against what is good for a student of that grade: a student who does very well for their grade should score 9 or 10, and an average one around 6 or 7.' : 'Scores are bands from 0 to 9 in steps of 0.5.';
+  const scale = school ? 'Scores are out of 10 in steps of 0.5 (1 is lowest, 10 is highest). This is a school speaking test for ' + (t.className || 'a school class') + ', not the official IELTS exam, so judge against what is good for a student of that grade and age: a student who does very well for their grade should score 9 or 10, and an average one around 6 or 7.' : 'Scores are IELTS bands from 0 to 9 in steps of 0.5.';
   L.push('The student is a non-native school learner.');
   L.push('Questions the examiner asked:');
   (q.friendly || []).concat(q.p1 || []).forEach(function (x) { L.push('- Part 1: ' + x); });
-  if (q.card) { L.push('- Part 2 cue card: ' + q.card.t + ' (' + (q.card.b || []).join('; ') + ')'); }
+  if (q.card) L.push('- Part 2 cue card: ' + q.card.t + ' (' + (q.card.b || []).join('; ') + ')');
   (q.p3 || []).forEach(function (x) { L.push('- Part 3: ' + x); });
   if (t.notes) L.push('Examiner notes: ' + t.notes);
-  if (audio) L.push('The recording of the whole test is attached as audio.'); else { L.push('Transcript (examiner and student mixed, no speaker labels):'); L.push(t.transcript); }
-  const sys = 'You are an experienced IELTS Speaking examiner helping a classroom teacher grade a monthly speaking test. Use the four IELTS Speaking criteria: Fluency and Coherence (fc), Lexical Resource (lr), Grammatical Range and Accuracy (gra) and Pronunciation (pr). ' + scale + ' The transcript comes from automatic speech recognition of a recording that contains BOTH the examiner and the student, without speaker labels, and it may contain recognition errors. Judge only the student\'s speech, and do not penalise likely transcription mistakes. Pronunciation cannot be judged reliably from text, so set pr to null. Be fair and realistic, not generous. Reply with ONE JSON object and nothing else, in this shape: {"fc":6.0,"lr":6.0,"gra":5.5,"pr":null,"reasons":{"fc":"one sentence","lr":"one sentence","gra":"one sentence"},"feedback":"...","followup":"..."}. "feedback" is 4 to 6 sentences written directly to the student in simple, encouraging English: first strengths, then the two most useful things to improve, quoting a short example from their own speech where possible. "followup" is 3 to 5 short lines, each starting with "- ", written to the student: practice tasks for the next month, with one or two model improved sentences.';
-  const sysA = 'You are an experienced IELTS Speaking examiner helping a classroom teacher grade a speaking test. Use the four IELTS Speaking criteria: Fluency and Coherence (fc), Lexical Resource (lr), Grammatical Range and Accuracy (gra) and Pronunciation (pr). ' + scale + ' The audio contains BOTH the examiner and the student, so judge only the student. Listen for pace, hesitation, clarity, word stress and intonation, and judge pronunciation from what you actually hear. Be fair and realistic, not generous. Reply with ONE JSON object and nothing else, in this shape: {"fc":6.0,"lr":6.0,"gra":5.5,"pr":6.0,"reasons":{"fc":"one sentence","lr":"one sentence","gra":"one sentence","pr":"one sentence"},"transcript":"the student\'s words as best you can hear them","feedback":"...","followup":"..."}. "feedback" is 4 to 6 sentences written directly to the student in simple, encouraging English: first strengths, then the two most useful things to improve, quoting a short example from their own speech where possible. "followup" is 3 to 5 short lines, each starting with "- ", written to the student: practice tasks for the next month, with one or two model improved sentences.';
-  return { sys: audio ? sysA : sys, user: L.join('\n') };
+  L.push('The recording of the whole test is attached as audio.');
+  const sys = 'You are an experienced IELTS Speaking examiner helping a classroom teacher grade a speaking test. Use the four IELTS Speaking criteria: Fluency and Coherence (fc), Lexical Resource (lr), Grammatical Range and Accuracy (gra) and Pronunciation (pr). ' + scale + ' The audio contains BOTH the examiner and the student, so judge only the student. The student may speak quietly, so listen carefully. Listen for pace, hesitation, clarity, word stress and intonation, and judge pronunciation from what you actually hear. Be fair and realistic, not generous. If the student barely speaks, say so and score accordingly. Reply with ONE JSON object and nothing else, in this shape: {"fc":6.0,"lr":6.0,"gra":5.5,"pr":6.0,"reasons":{"fc":"one sentence","lr":"one sentence","gra":"one sentence","pr":"one sentence"},"feedback":"...","followup":"..."}. "feedback" is 4 to 6 sentences written directly to the student in simple, encouraging English: first strengths, then the two most useful things to improve, quoting a short example from their own speech where possible. "followup" is 3 to 5 short lines, each starting with "- ", written to the student: where to improve and practice tasks for the next month, with one or two model improved sentences.';
+  return { sys: sys, user: L.join('\n') };
 }
 function applyAI(t, r, overwrite) {
-  const q = function (x) { x = parseFloat(x); return isNaN(x) ? null : Math.max(0, Math.min(t.mode === 'school' ? 10 : 9, Math.round(x * 2) / 2)); };
+  const school = t.mode === 'school';
+  const q = function (x) { x = parseFloat(x); return isNaN(x) ? null : Math.max(school ? 1 : 0, Math.min(school ? 10 : 9, Math.round(x * 2) / 2)); };
   const fc = q(r.fc), lr = q(r.lr), gra = q(r.gra), pr = q(r.pr);
-  if (fc == null || lr == null || gra == null) throw new Error('The AI reply did not include scores. Try again.');
+  if (fc == null || lr == null || gra == null || pr == null) throw new Error('The AI reply did not include all four scores. Try again.');
   t.ai = { fc: fc, lr: lr, gra: gra, pr: pr, reasons: r.reasons || {} };
-  if (overwrite || !t.edited) { t.scores = { fc: fc, lr: lr, gra: gra, pr: pr != null ? pr : Math.round((fc + lr + gra) / 3 * 2) / 2 }; t.edited = false; }
+  if (overwrite || !t.edited) { t.scores = { fc: fc, lr: lr, gra: gra, pr: pr }; t.edited = false; }
   if (r.feedback && (overwrite || !t.feedback || !t.fbEdited)) t.feedback = String(r.feedback).trim();
   if (r.followup && (overwrite || !t.followup || !t.fbEdited)) t.followup = Array.isArray(r.followup) ? r.followup.map(function (x) { return '- ' + String(x).replace(/^-\s*/, ''); }).join('\n') : String(r.followup).trim();
   if (overwrite) t.fbEdited = false;
   recalcT(t); t.saved = false;
 }
-async function doStt(id) {
-  const t = S.tests.find(function (x) { return x.id === id; }); if (!t) return;
-  setProg(id, { busy: true, err: '', msg: 'Starting…' });
-  try { t.transcript = (await transcribe(t)).trim(); recalcT(t); t.saved = false; save(); setProg(id, { busy: false, err: '', msg: '' }); }
-  catch (e) { setProg(id, { busy: false, err: (e && e.message) || String(e) }); }
-  patchResult(id);
-}
 async function doGrade(id, overwrite) {
   const t = S.tests.find(function (x) { return x.id === id; }); if (!t) return;
-  const useAudio = S.settings.ai.provider === 'gemini' && !!t.audio;
-  if (!useAudio && !String(t.transcript || '').trim()) { setProg(id, { err: 'There is no transcript to grade yet. Transcribe the recording or type one in.' }); patchResult(id); return; }
-  setProg(id, { busy: true, err: '', msg: 'Grading with AI…' });
+  if (!t.audio) { setProg(id, { err: 'There is no recording to grade.' }); patchResult(id); return; }
+  setProg(id, { busy: true, err: '', msg: 'The AI is listening to the recording…' });
   try {
-    let blob = null; if (useAudio) { blob = await audioGet(t.id); if (!blob) throw new Error('Recording not found.'); }
-    const p = buildPrompt(t, useAudio), txt = useAudio ? await geminiCall(p.sys, p.user, blob, t) : await llm(p.sys, p.user), m = txt.match(/\{[\s\S]*\}/);
+    const blob = await audioGet(t.id); if (!blob) throw new Error('Recording not found.');
+    const p = buildPrompt(t), txt = await geminiCall(p.sys, p.user, blob, t), m = txt.match(/\{[\s\S]*\}/);
     if (!m) throw new Error('The AI reply was not in the expected format. Try again.');
     let r; try { r = JSON.parse(m[0]); } catch (e) { throw new Error('The AI reply could not be read. Try again.'); }
-    if (r.transcript && (overwrite || !t.transcript)) t.transcript = String(r.transcript).trim();
     applyAI(t, r, overwrite); save(); setProg(id, { busy: false, err: '', msg: '' });
   } catch (e) { setProg(id, { busy: false, err: (e && e.message) || String(e) }); }
   patchResult(id);
 }
 async function autoPipeline(id) {
   const t = S.tests.find(function (x) { return x.id === id; }); if (!t) return;
-  const a = S.settings.ai;
-  if (a.provider === 'gemini' && t.audio) { if (!t.ai) await doGrade(id, false); return; }
-  if (!t.transcript && t.audio && a.stt === 'whisper') await doStt(id);
-  const t2 = S.tests.find(function (x) { return x.id === id; });
-  if (t2 && t2.transcript && a.provider !== 'none' && !t2.ai) await doGrade(id, false);
+  if (S.settings.ai.key && t.audio && !t.ai) await doGrade(id, false);
 }
 
-/* ============================== WEBHOOK (Google Sheets) ============================== */
-function payload(t) { return { id: t.id, student: t.studentName, 'class': t.className, date: t.date, mode: t.mode === 'school' ? 'School (each out of 10, total out of 40)' : 'IELTS band', fc: t.scores.fc, lr: t.scores.lr, gra: t.scores.gra, pr: t.scores.pr, band: t.band, percent: t.pct, feedback: t.feedback, followup: t.followup, notes: t.notes }; }
-let flushing = false;
-async function flush() {
-  if (flushing || !navigator.onLine) return;
-  flushing = true;
-  try {
-    while (S.queue.length) {
-      const t = S.tests.find(function (x) { return x.id === S.queue[0]; });
-      const c = t && S.classes.find(function (x) { return x.id === t.classId; });
-      if (t && c && c.webhook) await fetch(c.webhook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload(t)) });
-      S.queue.shift(); save();
-    }
-  } catch (e) {}
-  flushing = false;
+/* ============================== EXPORT ONE TEST TO XLSX ============================== */
+function testWb(t) {
+  const q = t.q || {}, school = t.mode === 'school', sc = t.scores;
+  const rows = [['IST Assist - IELTS speaking test result'], [],
+    ['Student', t.studentName], ['Grade', t.className], ['Date', t.date + (t.time ? ' ' + t.time : '')],
+    ['Marked by', school ? 'Percentage (each category out of 10)' : 'IELTS band'], [],
+    ['Fluency & Coherence', sc.fc], ['Lexical Resource', sc.lr], ['Grammatical Range & Accuracy', sc.gra], ['Pronunciation', sc.pr],
+    [school ? 'Total (out of 40)' : 'Overall band', t.band], ['Percentage (%)', t.pct], [],
+    ['Feedback', t.feedback || ''], ['Follow-up', t.followup || ''], ['Examiner notes', t.notes || ''], [],
+    ['Part 1 questions', (q.friendly || []).concat(q.p1 || []).join('\n')],
+    ['Part 2 cue card', q.card ? q.card.t + '\n' + (q.card.b || []).join('\n') : ''],
+    ['Part 3 questions', (q.p3 || []).join('\n')]];
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 32 }, { wch: 90 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Result'); return wb;
 }
-function queueIds(ids) { ids.forEach(function (id) { if (S.queue.indexOf(id) < 0) S.queue.push(id); }); save(); flush(); }
-const GAS = [
-  'function doPost(e) {',
-  '  var d = JSON.parse(e.postData.contents);',
-  '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
-  '  var name = String(d.student || "Student").replace(/[\\\\\\/\\?\\*\\[\\]:]/g, "-").slice(0, 90);',
-  '  var sh = ss.getSheetByName(name) || ss.insertSheet(name);',
-  '  var head = ["Test ID","Date","Class","Fluency & Coherence","Lexical Resource","Grammatical Range & Accuracy","Pronunciation","Overall (band or total/40)","Percentage","Feedback","Follow-up response","Examiner Notes","Scoring"];',
-  '  if (sh.getLastRow() === 0) { sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1,1,1,head.length).setFontWeight("bold"); }',
-  '  var row = [d.id,d.date,d["class"],d.fc,d.lr,d.gra,d.pr,d.band,d.percent,d.feedback,d.followup,d.notes,d.mode];',
-  '  var data = sh.getDataRange().getValues();',
-  '  for (var i = 1; i < data.length; i++) {',
-  '    if (String(data[i][0]) === String(d.id)) { sh.getRange(i+1,1,1,row.length).setValues([row]); return ContentService.createTextOutput("ok"); }',
-  '  }',
-  '  sh.appendRow(row);',
-  '  return ContentService.createTextOutput("ok");',
-  '}'
-].join('\n');
+function saveWb(wb, name) {
+  const arr = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  download(name, new Blob([arr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+}
+
 
 /* ============================== SETTINGS VIEW ============================== */
 function viewSettings() {
@@ -973,24 +921,19 @@ function viewSettings() {
   const acc = [['#10b981', 'Green'], ['#ef4444', 'Red'], ['#3b82f6', 'Blue'], ['#a855f7', 'Purple'], ['#f59e0b', 'Amber']];
   let h = backBtn('Back') + '<div class="text-center space-y-2"><img src="icon.png" data-emb="lg" alt="IST Assist" class="w-32 h-32 mx-auto rounded-2xl object-cover border-2 bb shadow-lg" /><h3 class="text-base font-bold">IST Assist</h3><p class="text-xs muted">IELTS Speaking Test Assistant</p></div>';
   h += sec('Appearance', '<div class="grid grid-cols-3 gap-2">' + [['black', 'Pure Black'], ['dark', 'Dark'], ['light', 'Light']].map(function (t) { return '<button class="btn ' + (s.theme === t[0] ? 'btn-acc' : '') + '" data-act="theme" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="flex items-center justify-around pt-1">' + acc.map(function (c) { return '<button aria-label="' + c[1] + ' accent" data-act="accent" data-v="' + c[0] + '" class="w-8 h-8 rounded-full" style="background:' + c[0] + ';outline:' + (s.accent === c[0] ? '2px solid var(--page-fg)' : 'none') + ';outline-offset:2px"></button>'; }).join('') + '</div>');
-  h += sec('Scoring', lab('Applies to new tests. Each test keeps the mode it was created with.') + sel('scoring', s.scoring, [['band', 'IELTS band score (0 to 9, percent = band ÷ 9)'], ['school', 'School score (each category out of 10, added up, percent = total ÷ 40)']]) +
-    (s.scoring === 'school' ? '<div class="text-[11px] muted">Use this for school tests so a student who does well for their grade can score 80 to 100%, instead of a band 5 giving about 55%. The four categories are each scored out of 10 and added to a total out of 40. The AI judges against the grade level (from the grade name).</div>' : '<div class="flex items-center gap-2 text-xs">Percentage = band ÷<div style="width:4.5rem">' + num('fullBand', s.fullBand, 5, 9, 0.5) + '</div>× 100</div>'));
+  h += sec('Scoring', lab('Pick how new tests are marked. Each test keeps the mode it was created with.') + sel('scoring', s.scoring, [['band', 'Mark by IELTS band (0 to 9)'], ['school', 'Mark by percentage (each category out of 10)']]) +
+    (s.scoring === 'school' ? '<div class="text-[11px] muted">On the results page you slide each of the four categories from 1 to 10. They add up to a total out of 40 and become a percentage. There is no band score, so a student who does very well for their grade can still get 90%.</div>' : '<div class="flex items-center gap-2 text-xs">Percentage = band ÷<div style="width:4.5rem">' + num('fullBand', s.fullBand, 5, 9, 0.5) + '</div>× 100</div><div class="text-[11px] muted">The band is the average of the four categories, rounded to the nearest half.</div>'));
   h += sec('Test options', '<div class="grid grid-cols-3 gap-2 text-center"><div>' + lab('Friendly Qs') + num('nFriendly', s.nFriendly, 0, 8) + '</div><div>' + lab('Part 1 Qs') + num('nP1', s.nP1, 1, 12) + '</div><div>' + lab('Part 3 Qs') + num('nP3', s.nP3, 1, 6) + '</div></div><div class="flex justify-end"><button class="btn" data-act="testSound">' + ic('volume', 14) + ' Beep</button></div><label class="flex items-center gap-2 text-xs"><input type="checkbox" data-chg="set" data-p="sound" ' + (s.sound ? 'checked' : '') + '> Beep when the 1-minute and 2-minute timers end</label>');
   h += sec('Recording', lab('After each test, the recording is always kept inside the app. Also:') + sel('audio.mode', au.mode, [['app', 'Keep in the app only'], ['download', 'Download a file'], ['folder', 'Save to folder: Music/IST/Grade (Android app) or a folder I choose']]) +
     '<div class="flex items-center justify-between gap-2"><div class="text-xs muted">Folder: <span id="dirName">…</span></div><button class="btn" data-act="pickDir">' + ic('folder', 14) + ' Choose folder</button></div>' +
     '<div class="text-[11px] muted">Choosing a folder works in desktop Chrome and Edge. A web page on Android can\'t write straight into Music/IST, so downloads land in Downloads; the Android app wrapper can save to Music/IST/Grade.</div>' +
     lab('Quality (smaller = lighter files)') + sel('audio.kbps', au.kbps, [[16, '16 kbps (smallest)'], [24, '24 kbps (recommended)'], [32, '32 kbps'], [48, '48 kbps (best)']]) +
-    '<div class="text-[11px] muted">Files are Opus audio (.webm or .ogg; .m4a on Apple devices). MP3 isn\'t available from the browser recorder.</div>');
-  h += sec('AI grading', lab('Speech to text') + sel('ai.stt', a.stt, [['whisper', 'On-device Whisper (private, downloads a model once)'], ['off', 'Off (I type or paste the transcript)']]) +
-    (a.stt === 'whisper' ? sel('ai.sttModel', a.sttModel, [['Xenova/whisper-tiny.en', 'Tiny (about 40 MB, fastest)'], ['Xenova/whisper-base.en', 'Base (about 80 MB, recommended)'], ['Xenova/whisper-small.en', 'Small (about 250 MB, most accurate)']]) : '') +
-    lab('Grader') + sel('ai.provider', a.provider, [['none', 'None (grade by hand)'], ['gemini', 'Google Gemini (free tier, listens to the audio itself)'], ['anthropic', 'Anthropic Claude (API key)'], ['openai', 'OpenAI-compatible server (Ollama, LM Studio…)']]) +
-    (a.provider === 'gemini' ? lab('Gemini API key (free from Google AI Studio, kept only in this browser)') + txt('ai.key', a.key, 'AIza…', 'password') + lab('Model') + txt('ai.model', a.model, 'gemini-3.6-flash') + '<div class="text-[11px]" style="color:#f59e0b">Privacy: the student\'s recording is sent to Google. On the free tier Google may use what you send to improve its products. Get the student\'s or parent\'s OK, or use the paid tier or the on-device and local options instead.</div>' : '') +
-    (a.provider === 'anthropic' ? lab('API key (stored only in this browser)') + txt('ai.key', a.key, 'sk-ant-…', 'password') + lab('Model') + txt('ai.model', a.model, 'claude-sonnet-5-5') : '') +
-    (a.provider === 'openai' ? lab('Server address') + txt('ai.base', a.base, 'http://localhost:11434/v1') + lab('Model name') + txt('ai.model', a.model, 'e.g. llama3.1') + lab('API key (optional)') + txt('ai.key', a.key, '', 'password') : '') +
-    '<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-chg="set" data-p="ai.auto" ' + (a.auto ? 'checked' : '') + '> Transcribe and grade automatically after each test</label>' +
-    '<div class="text-[11px] muted">With Claude or a local server, only the transcript text and the questions are sent, never the audio or names. With Gemini, the recording itself is sent, and it also judges pronunciation. Whisper runs on this device and can take several minutes on an older phone. Without Gemini, pronunciation is left for you to judge from the recording.</div>');
+    '<div class="text-[11px] muted">Files are saved as M4A when the device supports it, otherwise WebM. MP3 isn\'t available from the browser recorder.</div>');
+  h += sec('AI grading', '<div class="text-[11px] muted">The AI listens to the recording itself and drafts the four scores, feedback and where to improve. You can change everything. It uses Google Gemini, which has a free tier.</div>' +
+    lab('Gemini API key (free from Google AI Studio; kept only on this device)') + txt('ai.key', a.key, 'AIza…', 'password') + lab('Model') + txt('ai.model', a.model, 'gemini-3.6-flash') +
+    '<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-chg="set" data-p="ai.auto" ' + (a.auto ? 'checked' : '') + '> Grade automatically after each test</label>' +
+    '<div class="text-[11px]" style="color:#f59e0b">Privacy: the recording is sent to Google to be graded. On the free tier Google may use what you send to improve its products, so get permission first, or leave this blank and grade by hand.</div>');
   h += sec('Question bank', '<div class="text-xs muted">' + S.bank.friendly.length + ' friendly · ' + S.bank.p1.length + ' Part 1 · ' + S.bank.cards.length + ' Part 2 + 3 cue cards</div><button class="btn btn-acc w-full" data-act="openBank">' + ic('book', 16) + ' Open question bank, import and export</button>');
-  h += sec('Google Sheets webhook', '<div class="text-[11px] muted">Each grade gets its own webhook (set it under Edit grade). Each student becomes a tab; each saved test is one row, updated if you save it again.</div><button class="btn w-full" data-act="copyGas">' + ic('copy', 14) + ' Copy the Apps Script</button><details class="text-[11px] muted"><summary class="cursor-pointer">Setup steps</summary><ol class="list-decimal pl-5 space-y-1 pt-2"><li>Make a Google Sheet for the grade, then Extensions → Apps Script.</li><li>Paste the copied script and save.</li><li>Deploy → New deployment → Web app. Execute as: Me. Access: Anyone.</li><li>Copy the Web app URL into that grade\'s Edit grade screen.</li></ol></details><div class="text-[11px] muted">' + S.queue.length + ' result(s) waiting to send.</div>');
   h += sec('Backup', '<label class="flex items-center gap-2 text-xs"><input type="checkbox" id="bkAudio"> Include recordings (much larger file)</label><div class="flex gap-2"><button class="btn flex-1" data-act="exportData">' + ic('download', 14) + ' Export</button><label class="btn flex-1 cursor-pointer">' + ic('upload', 14) + ' Import<input type="file" accept=".json,application/json" class="hidden" data-chg="importData"></label></div><div class="text-[11px] muted">Export includes grades, students, results and the question bank. Your AI key is left out.</div><button class="btn btn-danger w-full" data-act="resetAll">' + ic('trash', 14) + ' Erase all app data</button>');
   return h + '<p class="text-center text-[10px] font-mono muted uppercase tracking-widest">Designed by REAPER-357</p>';
 }
@@ -1099,16 +1042,16 @@ const ACT = {
   openClass: function (d) { go('class', { classId: d.id }); },
   saveClass: function (d) {
     const name = $('#cmName').value.trim(); if (!name) { toast('Enter a grade name'); return; }
-    const names = parseNames($('#cmNames').value), hook = $('#cmHook').value.trim();
+    const names = parseNames($('#cmNames').value);
     let c = d.id && S.classes.find(function (x) { return x.id === d.id; }), isNew = false;
-    if (!c) { c = { id: uid(), name: name, students: [], webhook: hook }; isNew = true; }
+    if (!c) { c = { id: uid(), name: name, students: [] }; isNew = true; }
     const keep = {}; names.forEach(function (n) { keep[n.toLowerCase()] = 1; });
     const gone = c.students.filter(function (s) { return !keep[s.name.toLowerCase()]; });
     const nTests = gone.reduce(function (n, s) { return n + S.tests.filter(function (t) { return t.studentId === s.id; }).length; }, 0);
     if (nTests && !confirm('Removing ' + gone.length + ' student(s) will also delete their ' + nTests + ' test result(s). Continue?')) return;
     gone.forEach(function (s) { wipeStudentTests(s.id); });
     const old = {}; c.students.forEach(function (s) { old[s.name.toLowerCase()] = s; });
-    c.name = name; c.webhook = hook; c.students = names.map(function (n) { return old[n.toLowerCase()] || { id: uid(), name: n }; });
+    c.name = name; c.students = names.map(function (n) { return old[n.toLowerCase()] || { id: uid(), name: n }; });
     S.tests.forEach(function (t) { if (t.classId === c.id) t.className = name; });
     if (isNew) S.classes.push(c);
     save(); closeSheet(); if (isNew) go('class', { classId: c.id }); else render();
@@ -1120,12 +1063,6 @@ const ACT = {
     if (c) c.students.forEach(function (s) { wipeStudentTests(s.id); });
     S.classes = S.classes.filter(function (x) { return x.id !== d.id; });
     save(); closeSheet(); V = { name: 'home' }; try { history.pushState({ v: V }, ''); } catch (e) {} render();
-  },
-  syncClass: function (d) {
-    const c = S.classes.find(function (x) { return x.id === d.id; });
-    if (!c || !c.webhook) { toast('Save a webhook URL for this grade first'); return; }
-    const ids = S.tests.filter(function (t) { return t.classId === d.id; }).map(function (t) { return t.id; });
-    queueIds(ids); toast('Sending ' + ids.length + ' result(s)…');
   },
   openStudent: function (d) { go('student', { classId: V.classId, studentId: d.sid }); },
   renameStudent: function (d) {
@@ -1177,17 +1114,20 @@ const ACT = {
   sc: function (d) { const t = curTest(); if (!t) return; t.scores[d.k] = Math.max(0, Math.min(t.mode === 'school' ? 10 : 9, t.scores[d.k] + parseFloat(d.d))); t.edited = true; recalcT(t); patchScores(t); markDirty(t); },
   saveRes: function (d) {
     const t = S.tests.find(function (x) { return x.id === d.id; }); if (!t) return;
-    recalcT(t); t.saved = true; save(); setBadge(t); queueIds([t.id]);
-    const c = S.classes.find(function (x) { return x.id === t.classId; });
-    toast('Saved' + (c && c.webhook ? ' and sent to Google Sheets' : ' in the app (add a webhook under Edit grade to send to Sheets)'));
+    recalcT(t); t.saved = true; save(); setBadge(t);
+    toast('Saved in the app. Use Export XLSX to keep a spreadsheet copy.');
   },
+  exportTest: async function (d) {
+    const t = S.tests.find(function (x) { return x.id === d.id; }); if (!t) return;
+    try { await needXlsx(); saveWb(testWb(t), 'IST-' + safe(t.studentName) + '-' + t.date + '.xlsx'); } catch (e) { toast((e && e.message) || 'Could not export'); }
+  },
+  apPlay: function () { const el = $('#audioEl'); if (!el) return; if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(function () {}); } else el.pause(); },
   share: function (d) { const t = S.tests.find(function (x) { return x.id === d.id; }); if (t) shareResult(t); },
   saveAudio: async function (d) {
     const t = S.tests.find(function (x) { return x.id === d.id; }); if (!t) return;
     const b = await audioGet(t.id); if (!b) { toast('Recording not found'); return; }
     const p = await exportAudio(t, b, true); t.audioFile = p; save(); patchResult(t.id); toast('Audio: ' + p);
   },
-  aiStt: function (d) { doStt(d.id); },
   aiGrade: function (d) {
     const t = S.tests.find(function (x) { return x.id === d.id; }); if (!t) return;
     let ow = true; if (t.ai || t.edited || t.fbEdited) { if (!confirm('Replace your current scores and feedback with a new AI draft?')) return; }
@@ -1201,7 +1141,6 @@ const ACT = {
     if (!window.showDirectoryPicker) { toast('Folder choosing is not supported in this browser. Use Download, or the Android app.'); return; }
     try { const h = await window.showDirectoryPicker({ mode: 'readwrite' }); await kvPut('dir', h); S.settings.audio.mode = 'folder'; save(); render(); toast('Folder set: ' + h.name); } catch (e) {}
   },
-  copyGas: function () { copyText(GAS); },
   exportData: async function () {
     const o = { app: 'ist-assist', v: 2, data: JSON.parse(JSON.stringify(S)) }; o.data.settings.ai.key = ''; o.data.settings.ai.keyStore = {};
     const inc = $('#bkAudio') && $('#bkAudio').checked;
@@ -1235,8 +1174,8 @@ const ACT = {
   },
   cardDel: function (d) { if (!confirm('Delete this card?')) return; S.bank.cards.splice(+d.i, 1); save(); render(); },
   resetBank: function () { if (!confirm('Replace the whole question bank with the built-in questions? Your own questions will be lost.')) return; S.bank = freshBank(); save(); render(); toast('Question bank reset'); },
-  tplDownload: async function () { try { await needXlsx(); XLSX.writeFile(bankWb(true), 'IST-Assist-Question-Template.xlsx'); } catch (e) { toast(e.message); } },
-  exportQ: async function () { try { await needXlsx(); XLSX.writeFile(bankWb(false), 'IST-Assist-Question-Bank-' + today() + '.xlsx'); } catch (e) { toast(e.message); } },
+  tplDownload: async function () { try { await needXlsx(); saveWb(bankWb(true), 'IST-Assist-Question-Template.xlsx'); } catch (e) { toast(e.message); } },
+  exportQ: async function () { try { await needXlsx(); saveWb(bankWb(false), 'IST-Assist-Question-Bank-' + today() + '.xlsx'); } catch (e) { toast(e.message); } },
   importGs: async function () {
     const url = ($('#gsUrl').value || '').trim(), m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
     if (!m) { toast('Paste the Google Sheet link first'); return; }
@@ -1257,12 +1196,6 @@ const CHG = {
     const p = el.dataset.p.split('.'); let o = S.settings;
     for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
     const k = p[p.length - 1]; let v;
-    if (el.dataset.p === 'ai.provider' && el.value !== o.provider) {
-      const DEF = { anthropic: 'claude-sonnet-5-5', gemini: 'gemini-3.6-flash', openai: '', none: '' };
-      o.keyStore = o.keyStore || {}; o.modelStore = o.modelStore || {};
-      o.keyStore[o.provider] = o.key; o.modelStore[o.provider] = o.model;
-      o.key = o.keyStore[el.value] || ''; o.model = o.modelStore[el.value] != null ? o.modelStore[el.value] : (DEF[el.value] || '');
-    }
     if (el.type === 'checkbox') v = el.checked;
     else if (el.type === 'number') { v = parseFloat(el.value); if (isNaN(v)) return; if (el.min !== '') v = Math.max(+el.min, v); if (el.max !== '') v = Math.min(+el.max, v); }
     else v = el.value.trim();
@@ -1297,7 +1230,7 @@ const CHG = {
   }
 };
 const INP = {
-  transcript: function (el) { const t = curTest(); if (t) { t.transcript = el.value; markDirty(t); } },
+  slider: function (el) { const t = curTest(); if (!t) return; t.scores[el.dataset.k] = parseFloat(el.value); t.edited = true; recalcT(t); patchScores(t); markDirty(t); },
   feedback: function (el) { const t = curTest(); if (t) { t.feedback = el.value; t.fbEdited = true; markDirty(t); } },
   followup: function (el) { const t = curTest(); if (t) { t.followup = el.value; t.fbEdited = true; markDirty(t); } },
   notes: function (el) { const t = curTest(); if (t) { t.notes = el.value; markDirty(t); } },
@@ -1311,7 +1244,6 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) { const t = e.target.closest('[data-chg]'); if (t && CHG[t.dataset.chg]) CHG[t.dataset.chg](t, e); });
 document.addEventListener('input', function (e) { const t = e.target.closest('[data-inp]'); if (t && INP[t.dataset.inp]) INP[t.dataset.inp](t); });
-window.addEventListener('online', flush);
 window.addEventListener('popstate', function (e) {
   if (T) { try { history.pushState({ v: V }, ''); } catch (x) {} if (confirm('Leave the test? The recording and progress will be discarded.')) closeTest(); return; }
   closeSheet(); V = (e.state && e.state.v) || { name: 'home' }; render();
@@ -1322,7 +1254,7 @@ document.addEventListener('visibilitychange', function () { if (T && document.vi
 window.addEventListener('DOMContentLoaded', function () {
   setAccentColor(S.settings.accent); setAppTheme(S.settings.theme);
   try { history.replaceState({ v: V }, ''); } catch (e) {}
-  hydrate(); fixImgs(); render(); flush();
+  hydrate(); fixImgs(); render();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
 });
 </script>
