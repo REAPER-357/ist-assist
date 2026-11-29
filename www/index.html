@@ -234,7 +234,7 @@ const BK = {
 const LS = 'ist_assist_v2';
 function defSettings() {
   return { theme: 'black', accent: '#10b981', nFriendly: 3, nP1: 6, nP3: 4, sound: true, fullBand: 9, lastBand: 6, scoring: 'band',
-    audio: { mode: 'download', kbps: 24 },
+    audio: { mode: 'download', kbps: 24, format: 'auto' },
     ai: { key: '', model: 'gemini-3.6-flash', auto: true } };
 }
 function flatCards(c) { if (Array.isArray(c)) return c; const out = [], seen = {}; Object.keys(c || {}).forEach(function (b) { (c[b] || []).forEach(function (x) { const k = String(x.t).toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(x); } }); }); return out; }
@@ -529,11 +529,16 @@ function beginSetup(sid) {
     q: { friendly: pickFresh('friendly', S.bank.friendly, o.nFriendly), p1: pickFresh('p1', S.bank.p1, o.nP1), p3: card.f.slice(0, o.nP3) } };
   closeSheet(); $('#testView').classList.remove('hidden'); renderTest();
 }
-function recMime() { const c = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus']; for (let i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} } return ''; }
+function recSupport() {
+  const ok = function (m) { try { return !!(window.MediaRecorder && MediaRecorder.isTypeSupported(m)); } catch (e) { return false; } };
+  return { m4a: ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4'].filter(ok)[0] || '', webm: ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'].filter(ok)[0] || '' };
+}
+function recMime() { const f = S.settings.audio.format || 'auto', r = recSupport(); return f === 'webm' ? (r.webm || r.m4a) : (r.m4a || r.webm); }
 async function recStart() {
   if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('This browser cannot record audio.');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
   const mime = recMime(), opts = { audioBitsPerSecond: (S.settings.audio.kbps || 24) * 1000 };
+  if (S.settings.audio.format === 'm4a' && !/mp4/.test(mime || '')) toast('This device cannot record M4A, so WebM is used instead.');
   if (mime) opts.mimeType = mime;
   const mr = new MediaRecorder(stream, opts), chunks = [];
   mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
@@ -549,7 +554,17 @@ function recStop() {
     try { r.mr.stop(); } catch (e) { done(); }
   });
 }
-function extOf(mime) { return /ogg/.test(mime) ? 'ogg' : /mp4|aac/.test(mime) ? 'm4a' : 'webm'; }
+function extOf(mime) { return /wav/.test(mime) ? 'wav' : /ogg/.test(mime) ? 'ogg' : /mp4|aac/.test(mime) ? 'm4a' : 'webm'; }
+async function toWav(blob, rate) {
+  const AC2 = window.AudioContext || window.webkitAudioContext, ctx = new AC2({ sampleRate: rate });
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); try { ctx.close(); } catch (e) {}
+  const x = buf.getChannelData(0), n = x.length, out = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = function (o, str) { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, x[i])); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  return new Blob([out.buffer], { type: 'audio/wav' });
+}
 function closeTest() {
   tmStop(); unwake();
   if (T) { clearInterval(T.recIv); if (T.rec) { try { T.rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} } }
@@ -611,7 +626,8 @@ async function tBeginAsync() {
 async function finishTest() {
   if (!confirm('Finish the test and stop recording?')) return;
   tmStop();
-  const blob = await recStop(), tt = T;
+  let blob = await recStop(); const tt = T;
+  if (blob && blob.size > 0 && S.settings.audio.format === 'wav') { try { blob = await toWav(blob, 16000); } catch (e) { toast('Could not make a WAV file, kept the original format.'); } }
   const same = S.tests.filter(function (x) { return x.studentId === tt.sid && x.date === today(); }).length;
   const t = newTestRec({ classId: tt.cid, studentId: tt.sid, studentName: tt.name, className: tt.cname, date: today(), time: hhmm(), mode: S.settings.scoring, scores: S.settings.scoring === 'school' ? { fc: 7, lr: 7, gra: 7, pr: 7 } : { fc: 6, lr: 6, gra: 6, pr: 6 }, dur: Math.round((Date.now() - tt.t0) / 1000),
     notes: tt.notes, dup: same,
@@ -695,7 +711,7 @@ const CRIT = [
 function viewResult(t) {
   let h = '<div class="flex items-center justify-between gap-2">' + backBtn('Back') + '<span id="saveBadge" class="chip ' + (t.saved ? 'on' : '') + '">' + (t.saved ? 'Saved' : 'Unsaved') + '</span></div>' +
     '<div><h2 class="text-lg font-bold">' + esc(t.studentName) + '</h2><div class="text-[11px] muted">' + esc(t.className) + ' · ' + esc(t.date) + (t.time ? ' ' + esc(t.time) : '') + '</div></div>';
-  h += '<div class="card p-3 space-y-2"><div class="text-xs font-semibold">Recording</div>' + (t.audio ? '<audio id="audioEl" preload="metadata" class="hidden"></audio><div class="flex items-center gap-3"><button class="btn" id="apPlay" data-act="apPlay" aria-label="Play or pause">' + ic('play', 18) + '</button><input id="apSeek" type="range" min="0" max="' + (t.dur || 1) + '" step="0.1" value="0" class="flex-1"><span id="apTime" class="text-xs font-mono muted">0:00 / ' + fmt(t.dur || 0) + '</span></div><button class="btn w-full" data-act="saveAudio" data-id="' + t.id + '">' + ic('download', 14) + ' Save audio file</button><div id="audFile" class="text-[11px] muted">' + esc(t.audioFile) + '</div>' : '<div class="text-xs muted">No recording for this test.</div>') + '</div>';
+  h += '<div class="card p-3 space-y-2"><div class="text-xs font-semibold">Recording' + (t.audio ? ' <span class="muted font-normal">· ' + esc(String(t.audio.ext || '').toUpperCase()) + ' · ' + ((t.audio.size || 0) / 1048576).toFixed(1) + ' MB</span>' : '') + '</div>' + (t.audio ? '<audio id="audioEl" preload="metadata" class="hidden"></audio><div class="flex items-center gap-3"><button class="btn" id="apPlay" data-act="apPlay" aria-label="Play or pause">' + ic('play', 18) + '</button><input id="apSeek" type="range" min="0" max="' + (t.dur || 1) + '" step="0.1" value="0" class="flex-1"><span id="apTime" class="text-xs font-mono muted">0:00 / ' + fmt(t.dur || 0) + '</span></div><button class="btn w-full" data-act="saveAudio" data-id="' + t.id + '">' + ic('download', 14) + ' Save audio file</button><div id="audFile" class="text-[11px] muted">' + esc(t.audioFile) + '</div>' : '<div class="text-xs muted">No recording for this test.</div>') + '</div>';
   h += '<div class="card p-3 space-y-2"><div class="text-xs font-semibold accent-text">' + ic('spark', 14) + ' AI assistant</div><div id="pgMsg" class="text-xs muted">' + pgText(t) + '</div><div id="pgBtns" class="flex flex-wrap gap-2">' + pgBtns(t) + '</div></div>';
   CRIT.forEach(function (c) {
     const k = c[0];
@@ -927,8 +943,10 @@ function viewSettings() {
   h += sec('Recording', lab('After each test, the recording is always kept inside the app. Also:') + sel('audio.mode', au.mode, [['app', 'Keep in the app only'], ['download', 'Download a file'], ['folder', 'Save to folder: Music/IST/Grade (Android app) or a folder I choose']]) +
     '<div class="flex items-center justify-between gap-2"><div class="text-xs muted">Folder: <span id="dirName">…</span></div><button class="btn" data-act="pickDir">' + ic('folder', 14) + ' Choose folder</button></div>' +
     '<div class="text-[11px] muted">Choosing a folder works in desktop Chrome and Edge. A web page on Android can\'t write straight into Music/IST, so downloads land in Downloads; the Android app wrapper can save to Music/IST/Grade.</div>' +
-    lab('Quality (smaller = lighter files)') + sel('audio.kbps', au.kbps, [[16, '16 kbps (smallest)'], [24, '24 kbps (recommended)'], [32, '32 kbps'], [48, '48 kbps (best)']]) +
-    '<div class="text-[11px] muted">Files are saved as M4A when the device supports it, otherwise WebM. MP3 isn\'t available from the browser recorder.</div>');
+    lab('Recording and download format') + sel('audio.format', au.format, [['auto', 'Automatic (M4A if this device can, otherwise WebM)'], ['m4a', 'M4A (small, seeks properly)'], ['webm', 'WebM (small, seeking can be limited)'], ['wav', 'WAV (large, about 2 MB per minute, always seeks)']]) +
+    (function () { const r = recSupport(); return '<div class="text-[11px] muted">This device can record: M4A ' + (r.m4a ? '✓' : '✗') + ' · WebM ' + (r.webm ? '✓' : '✗') + ' · WAV ✓. The format you pick is also the file that gets saved or downloaded.</div>'; })() +
+    lab('Quality for M4A and WebM (smaller = lighter files)') + sel('audio.kbps', au.kbps, [[16, '16 kbps (smallest)'], [24, '24 kbps (recommended)'], [32, '32 kbps'], [48, '48 kbps (best)']]) +
+    '<div class="text-[11px] muted">MP3 isn\'t available from the browser recorder.</div>');
   h += sec('AI grading', '<div class="text-[11px] muted">The AI listens to the recording itself and drafts the four scores, feedback and where to improve. You can change everything. It uses Google Gemini, which has a free tier.</div>' +
     lab('Gemini API key (free from Google AI Studio; kept only on this device)') + txt('ai.key', a.key, 'AIza…', 'password') + lab('Model') + txt('ai.model', a.model, 'gemini-3.6-flash') +
     '<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-chg="set" data-p="ai.auto" ' + (a.auto ? 'checked' : '') + '> Grade automatically after each test</label>' +
