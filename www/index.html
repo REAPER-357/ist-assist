@@ -233,7 +233,7 @@ const BK = {
 /* ============================== STATE ============================== */
 const LS = 'ist_assist_v2';
 function defSettings() {
-  return { theme: 'black', accent: '#10b981', nFriendly: 3, nP1: 6, nP3: 4, sound: true, fullBand: 9, lastBand: 6, scoring: 'band',
+  return { theme: 'black', accent: '#10b981', nFriendly: 3, nP1: 6, nP3: 4, sound: true, fullBand: 9, lastBand: 6, scoring: 'band', webhook: '',
     audio: { mode: 'download', kbps: 24, format: 'auto' },
     ai: { key: '', model: 'gemini-3.6-flash', auto: true } };
 }
@@ -429,7 +429,7 @@ function viewHome() {
   return h;
 }
 function viewClass(c) {
-  let h = '<div class="flex items-center justify-between gap-2">' + backBtn('Grades') + '<button class="btn" data-act="editClass" data-id="' + c.id + '">' + ic('edit', 14) + ' Edit grade</button></div><div><h2 class="text-lg font-bold">' + esc(c.name) + '</h2><div class="text-[11px] muted">' + c.students.length + ' students</div></div>';
+  let h = '<div class="flex items-center justify-between gap-2">' + backBtn('Grades') + '<div class="flex gap-2"><button class="btn" data-act="exportGrade" data-id="' + c.id + '">' + ic('download', 14) + ' Export results</button><button class="btn" data-act="editClass" data-id="' + c.id + '">' + ic('edit', 14) + ' Edit grade</button></div></div><div><h2 class="text-lg font-bold">' + esc(c.name) + '</h2><div class="text-[11px] muted">' + c.students.length + ' students</div></div>';
   if (!c.students.length) h += '<div class="card p-5 text-center text-xs muted">No students yet. Tap Edit grade and paste the names.</div>';
   c.students.forEach(function (s, i) {
     const ts = testsOf(s.id), last = ts[0];
@@ -925,6 +925,52 @@ function saveWb(wb, name) {
   download(name, new Blob([arr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }
 
+/* ============================== GRADE EXPORT + GOOGLE SHEETS WEBHOOK ============================== */
+const RES_HEAD = ['Date', 'Name', 'Grade', 'Fluency & Coherence', 'Lexical Resource', 'Grammatical Range & Accuracy', 'Pronunciation', 'Final score', 'Marked by', 'Notes', 'Feedback', 'Test ID'];
+function resultRow(t) {
+  const school = t.mode === 'school', sc = t.scores;
+  return [t.date + (t.time ? ' ' + t.time : ''), t.studentName, t.className, sc.fc, sc.lr, sc.gra, sc.pr, school ? t.pct : t.band, school ? 'Percentage (%)' : 'Band', t.notes || '', t.feedback || '', t.id];
+}
+function gradeWb(c) {
+  const list = S.tests.filter(function (t) { return t.classId === c.id; }).sort(function (a, b) { return a.created - b.created; });
+  const ws = XLSX.utils.aoa_to_sheet([RES_HEAD].concat(list.map(resultRow)));
+  ws['!cols'] = [{ wch: 17 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 40 }, { wch: 70 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, (safe(c.name) || 'Grade').slice(0, 31)); return wb;
+}
+function hookPayload(t) { return { id: t.id, row: resultRow(t) }; }
+let flushing = false;
+async function flush() {
+  const url = S.settings.webhook;
+  if (!url || flushing || !navigator.onLine) return;
+  flushing = true;
+  try {
+    while (S.queue.length) {
+      const t = S.tests.find(function (x) { return x.id === S.queue[0]; });
+      if (t) await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(hookPayload(t)) });
+      S.queue.shift(); save();
+    }
+  } catch (e) {}
+  flushing = false;
+}
+function queueIds(ids) { ids.forEach(function (id) { if (S.queue.indexOf(id) < 0) S.queue.push(id); }); save(); flush(); }
+const GAS = [
+  'function doPost(e) {',
+  '  var d = JSON.parse(e.postData.contents);',
+  '  var row = d.row;',
+  '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+  '  var name = String(row[2] || "Grade").replace(/[\\\\\\/\\?\\*\\[\\]:]/g, "-").slice(0, 90);',
+  '  var sh = ss.getSheetByName(name) || ss.insertSheet(name);',
+  '  var head = ["Date","Name","Grade","Fluency & Coherence","Lexical Resource","Grammatical Range & Accuracy","Pronunciation","Final score","Marked by","Notes","Feedback","Test ID"];',
+  '  if (sh.getLastRow() === 0) { sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight("bold"); }',
+  '  var ids = sh.getRange(1, 12, sh.getLastRow(), 1).getValues();',
+  '  for (var i = 1; i < ids.length; i++) {',
+  '    if (String(ids[i][0]) === String(row[11])) { sh.getRange(i + 1, 1, 1, row.length).setValues([row]); return ContentService.createTextOutput("ok"); }',
+  '  }',
+  '  sh.appendRow(row);',
+  '  return ContentService.createTextOutput("ok");',
+  '}'
+].join('\n');
+
 
 /* ============================== SETTINGS VIEW ============================== */
 function viewSettings() {
@@ -952,6 +998,10 @@ function viewSettings() {
     '<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-chg="set" data-p="ai.auto" ' + (a.auto ? 'checked' : '') + '> Grade automatically after each test</label>' +
     '<div class="text-[11px]" style="color:#f59e0b">Privacy: the recording is sent to Google to be graded. On the free tier Google may use what you send to improve its products, so get permission first, or leave this blank and grade by hand.</div>');
   h += sec('Question bank', '<div class="text-xs muted">' + S.bank.friendly.length + ' friendly · ' + S.bank.p1.length + ' Part 1 · ' + S.bank.cards.length + ' Part 2 + 3 cue cards</div><button class="btn btn-acc w-full" data-act="openBank">' + ic('book', 16) + ' Open question bank, import and export</button>');
+  h += sec('Google Sheets webhook', '<div class="text-[11px] muted">One webhook for every grade. Saved results go into one Google Sheet, with one tab per grade (Grade 7, Grade 8…) and one row per test. Saving a test again updates its row.</div>' + lab('Web app URL') + txt('webhook', s.webhook, 'https://script.google.com/macros/s/.../exec') +
+    '<div class="flex gap-2"><button class="btn flex-1" data-act="copyGas">' + ic('copy', 14) + ' Copy Apps Script</button><button class="btn flex-1" data-act="sendAll">' + ic('cloud', 14) + ' Send all saved</button></div>' +
+    '<details class="text-[11px] muted"><summary class="cursor-pointer">Setup steps</summary><ol class="list-decimal pl-5 space-y-1 pt-2"><li>Make a Google Sheet, then Extensions → Apps Script.</li><li>Paste the copied script over the existing code and save.</li><li>Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.</li><li>Copy the Web app URL into the box above.</li></ol><div class="pt-2">Columns: date, name, grade, the four category scores, final score (band or percent, as that test was marked), notes, feedback, plus a test ID the script uses to update rows. Deleting a test in the app does not delete its row in the sheet.</div></details>' +
+    '<div class="text-[11px] muted">' + S.queue.length + ' result(s) waiting to send.</div>');
   h += sec('Backup', '<label class="flex items-center gap-2 text-xs"><input type="checkbox" id="bkAudio"> Include recordings (much larger file)</label><div class="flex gap-2"><button class="btn flex-1" data-act="exportData">' + ic('download', 14) + ' Export</button><label class="btn flex-1 cursor-pointer">' + ic('upload', 14) + ' Import<input type="file" accept=".json,application/json" class="hidden" data-chg="importData"></label></div><div class="text-[11px] muted">Export includes grades, students, results and the question bank. Your AI key is left out.</div><button class="btn btn-danger w-full" data-act="resetAll">' + ic('trash', 14) + ' Erase all app data</button>');
   return h + '<p class="text-center text-[10px] font-mono muted uppercase tracking-widest">Designed by REAPER-357</p>';
 }
@@ -1133,7 +1183,19 @@ const ACT = {
   saveRes: function (d) {
     const t = S.tests.find(function (x) { return x.id === d.id; }); if (!t) return;
     recalcT(t); t.saved = true; save(); setBadge(t);
-    toast('Saved in the app. Use Export XLSX to keep a spreadsheet copy.');
+    if (S.settings.webhook) { queueIds([t.id]); toast('Saved and sent to Google Sheets'); } else toast('Saved in the app. Add a webhook in Settings to send it to Google Sheets.');
+  },
+  exportGrade: async function (d) {
+    const c = S.classes.find(function (x) { return x.id === d.id; }); if (!c) return;
+    if (!S.tests.some(function (t) { return t.classId === c.id; })) { toast('No results in ' + c.name + ' yet'); return; }
+    try { await needXlsx(); saveWb(gradeWb(c), 'IST-' + safe(c.name) + '-results-' + today() + '.xlsx'); } catch (e) { toast((e && e.message) || 'Could not export'); }
+  },
+  copyGas: function () { copyText(GAS); },
+  sendAll: function () {
+    if (!S.settings.webhook) { toast('Add the webhook URL first'); return; }
+    const ids = S.tests.filter(function (t) { return t.saved; }).map(function (t) { return t.id; });
+    if (!ids.length) { toast('No saved results to send yet'); return; }
+    queueIds(ids); toast('Sending ' + ids.length + ' result(s)…');
   },
   exportTest: async function (d) {
     const t = S.tests.find(function (x) { return x.id === d.id; }); if (!t) return;
@@ -1262,6 +1324,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) { const t = e.target.closest('[data-chg]'); if (t && CHG[t.dataset.chg]) CHG[t.dataset.chg](t, e); });
 document.addEventListener('input', function (e) { const t = e.target.closest('[data-inp]'); if (t && INP[t.dataset.inp]) INP[t.dataset.inp](t); });
+window.addEventListener('online', flush);
 window.addEventListener('popstate', function (e) {
   if (T) { try { history.pushState({ v: V }, ''); } catch (x) {} if (confirm('Leave the test? The recording and progress will be discarded.')) closeTest(); return; }
   closeSheet(); V = (e.state && e.state.v) || { name: 'home' }; render();
@@ -1272,7 +1335,7 @@ document.addEventListener('visibilitychange', function () { if (T && document.vi
 window.addEventListener('DOMContentLoaded', function () {
   setAccentColor(S.settings.accent); setAppTheme(S.settings.theme);
   try { history.replaceState({ v: V }, ''); } catch (e) {}
-  hydrate(); fixImgs(); render();
+  hydrate(); fixImgs(); render(); flush();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
 });
 </script>
