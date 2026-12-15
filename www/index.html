@@ -235,7 +235,7 @@ const LS = 'ist_assist_v2';
 function defSettings() {
   return { theme: 'black', accent: '#10b981', nFriendly: 3, nP1: 6, nP3: 4, sound: true, fullBand: 9, lastBand: 6, scoring: 'band', webhook: '',
     audio: { mode: 'download', kbps: 24, format: 'auto' },
-    ai: { key: '', model: 'gemini-3.6-flash', auto: true } };
+    ai: { key: '', model: 'gemini-3.6-flash', model2: 'gemini-3.5-flash-lite', auto: true } };
 }
 function flatCards(c) { if (Array.isArray(c)) return c; const out = [], seen = {}; Object.keys(c || {}).forEach(function (b) { (c[b] || []).forEach(function (x) { const k = String(x.t).toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(x); } }); }); return out; }
 function freshBank() { return JSON.parse(JSON.stringify({ friendly: BK.friendly, p1: BK.p1, cards: flatCards(BK.cards).concat(BK_EXTRA) })); }
@@ -279,7 +279,7 @@ function load() {
       o.settings = Object.assign(defSettings(), rs);
       o.settings.audio = Object.assign(defSettings().audio, rs.audio || {});
       const ra = rs.ai || {}, gem = ra.provider === 'gemini';
-      o.settings.ai = { key: gem ? (ra.key || '') : (ra.key && /^AIza/.test(ra.key) ? ra.key : ''), model: gem && ra.model ? ra.model : 'gemini-3.6-flash', auto: ra.auto !== false };
+      o.settings.ai = { key: gem ? (ra.key || '') : (ra.key && /^AIza/.test(ra.key) ? ra.key : ''), model: gem && ra.model ? ra.model : 'gemini-3.6-flash', model2: ra.model2 != null ? ra.model2 : 'gemini-3.5-flash-lite', auto: ra.auto !== false };
       o.bank = o.bank || {}; o.bank.friendly = o.bank.friendly || []; o.bank.p1 = o.bank.p1 || []; o.bank.cards = flatCards(o.bank.cards);
       if ((raw.bankV || 0) < 2) { BK_EXTRA.forEach(function (c) { if (!o.bank.cards.some(function (x) { return x.t.toLowerCase() === c.t.toLowerCase(); })) o.bank.cards.push(JSON.parse(JSON.stringify(c))); }); o.bankV = 2; }
       return o;
@@ -429,7 +429,7 @@ function viewHome() {
   return h;
 }
 function viewClass(c) {
-  let h = '<div class="flex items-center justify-between gap-2">' + backBtn('Grades') + '<div class="flex gap-2"><button class="btn" data-act="exportGrade" data-id="' + c.id + '">' + ic('download', 14) + ' Export results</button><button class="btn" data-act="editClass" data-id="' + c.id + '">' + ic('edit', 14) + ' Edit grade</button></div></div><div><h2 class="text-lg font-bold">' + esc(c.name) + '</h2><div class="text-[11px] muted">' + c.students.length + ' students</div></div>';
+  let h = '<div class="flex items-center justify-between gap-2">' + backBtn('Grades') + '<div class="flex gap-2"><button class="btn" data-act="exportGrade" data-id="' + c.id + '">' + ic('download', 14) + ' Export results</button><button class="btn" data-act="editClass" data-id="' + c.id + '">' + ic('edit', 14) + ' Edit grade</button></div></div><div><h2 class="text-lg font-bold">' + esc(c.name) + '</h2><div class="text-[11px] muted">' + c.students.length + ' students' + (classProfile(c) ? ' · ' + esc(classProfile(c)) : '') + '</div></div>';
   if (!c.students.length) h += '<div class="card p-5 text-center text-xs muted">No students yet. Tap Edit grade and paste the names.</div>';
   c.students.forEach(function (s, i) {
     const ts = testsOf(s.id), last = ts[0];
@@ -457,10 +457,19 @@ function sheet(html) {
 }
 function closeSheet() { const el = $('#sheet'); el.classList.add('hidden'); el.innerHTML = ''; }
 function sheetHead(title) { return '<div class="flex items-center justify-between"><h3 class="font-bold text-base">' + title + '</h3><button class="btn" data-act="closeSheet" aria-label="Close">' + ic('x', 16) + '</button></div>'; }
+const LEVELS = ['', '1 · Beginner (just starting)', '2 · Elementary', '3 · Intermediate', '4 · Upper-intermediate', '5 · Advanced'];
+function classProfile(c) {
+  if (!c) return '';
+  const bits = [];
+  if (c.age) bits.push('age ' + c.age);
+  if (c.level) bits.push('level ' + c.level + '/5');
+  return bits.join(' · ');
+}
 function classModal(id) {
   const c = id && S.classes.find(function (x) { return x.id === id; });
   sheet(sheetHead(c ? 'Edit grade' : 'New grade') +
     '<div class="space-y-1"><label class="text-xs font-semibold muted">Grade name</label><input id="cmName" class="inp" placeholder="e.g. Grade 7" value="' + esc(c ? c.name : '') + '"></div>' +
+    '<div class="rounded-xl p-3 space-y-2 border bb"><div class="text-xs font-semibold muted">About this grade (only used when marking by percentage)</div><div class="grid grid-cols-2 gap-2"><div class="space-y-1"><label class="text-[11px] muted">Age</label><input id="cmAge" class="inp" placeholder="e.g. 12 or 12-13" value="' + esc(c && c.age ? c.age : '') + '"></div><div class="space-y-1"><label class="text-[11px] muted">English level</label><select id="cmLevel" class="inp">' + LEVELS.map(function (l, i) { return '<option value="' + (i || '') + '"' + (c && String(c.level || '') === String(i || '') ? ' selected' : '') + '>' + (i ? l : 'Not set') + '</option>'; }).join('') + '</select></div></div><div class="space-y-1"><label class="text-[11px] muted">Note (optional)</label><input id="cmNote" class="inp" placeholder="e.g. studied English for one year, quiet class" value="' + esc(c && c.note ? c.note : '') + '"></div></div>' +
     '<div class="space-y-1"><label class="text-xs font-semibold muted">Students (paste a column from Excel/Sheets, one name per line)</label><textarea id="cmNames" class="inp" rows="9" placeholder="Sok Dara&#10;Chan Sophea">' + esc(c ? c.students.map(function (s) { return s.name; }).join('\n') : '') + '</textarea></div>' +
     (c ? '<button class="btn btn-danger w-full" data-act="delClass" data-id="' + c.id + '">' + ic('trash', 14) + ' Delete grade</button>' : '') +
     '<button class="btn btn-acc btn-lg w-full" data-act="saveClass" data-id="' + (c ? c.id : '') + '">' + ic('check', 18) + ' Save</button>');
@@ -850,29 +859,56 @@ async function geminiCall(system, user, blob, t) {
   const parts = [];
   if (blob) parts.push({ inline_data: { mime_type: 'audio/wav', data: await wavB64(blob, t && t.dur) } });
   parts.push({ text: user });
-  let r;
-  try {
-    r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(a.model || 'gemini-3.6-flash') + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': a.key }, body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }) });
-  } catch (e) { throw new Error('Could not reach Google. Check your internet connection.'); }
-  if (r.status === 429) throw new Error('Gemini free limit reached. Wait a minute (or until tomorrow) and try again.');
-  if (r.status === 404) throw new Error('Gemini does not know the model "' + (a.model || '') + '". Pick a current Flash model name from Google AI Studio.');
-  if (!r.ok) throw new Error('Gemini error ' + r.status + ': ' + (await r.text()).slice(0, 200));
-  const j = await r.json(), c = j.candidates && j.candidates[0];
-  const txt = c && c.content && c.content.parts ? c.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
-  if (!txt) throw new Error('Gemini returned no answer' + (c && c.finishReason ? ' (' + c.finishReason + ')' : '') + '.');
-  return txt;
+  const body = JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
+  const models = [a.model || 'gemini-3.6-flash'];
+  if (a.model2 && a.model2 !== models[0]) models.push(a.model2);
+  const say = function (m) { if (t) setProg(t.id, { msg: m }); };
+  const wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  const delays = [0, 4000, 10000];
+  let lastErr = '', busy = false;
+  for (let mi = 0; mi < models.length; mi++) {
+    const model = models[mi];
+    for (let at = 0; at < delays.length; at++) {
+      if (delays[at]) { say('Google is busy, trying again (' + (at + 1) + ' of ' + delays.length + ')…'); await wait(delays[at]); }
+      let r;
+      try {
+        r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': a.key }, body: body });
+      } catch (e) { throw new Error('Could not reach Google. Check your internet connection.'); }
+      if (r.ok) {
+        const j = await r.json(), c = j.candidates && j.candidates[0];
+        const txt = c && c.content && c.content.parts ? c.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+        if (!txt) throw new Error('Gemini returned no answer' + (c && c.finishReason ? ' (' + c.finishReason + ')' : '') + '.');
+        return txt;
+      }
+      if (r.status === 503 || r.status === 500 || r.status === 502 || r.status === 504) { busy = true; lastErr = 'Gemini is overloaded right now.'; continue; }
+      if (r.status === 429) { lastErr = 'Gemini free limit reached. Wait a minute (or until tomorrow) and try again.'; break; }
+      if (r.status === 404) { lastErr = 'Gemini does not know the model "' + model + '". Pick a current Flash model name from Google AI Studio.'; break; }
+      if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error('Gemini error ' + r.status + ': ' + (await r.text()).slice(0, 200));
+      lastErr = 'Gemini error ' + r.status + ': ' + (await r.text()).slice(0, 160); break;
+    }
+    if (mi < models.length - 1) say('Trying the backup model…');
+  }
+  throw new Error(busy ? 'Google\'s Gemini is overloaded right now, even after retrying. Your recording is safe. Try Grade with AI again in a few minutes.' : lastErr);
 }
 function buildPrompt(t) {
   const school = t.mode === 'school', q = t.q || {}, L = [];
-  const scale = school ? 'Scores are out of 10 in steps of 0.5 (1 is lowest, 10 is highest). This is a school speaking test for ' + (t.className || 'a school class') + ', not the official IELTS exam, so judge against what is good for a student of that grade and age: a student who does very well for their grade should score 9 or 10, and an average one around 6 or 7.' : 'Scores are IELTS bands from 0 to 9 in steps of 0.5.';
+  const scale = school ? 'Scores are out of 10 in steps of 0.5 (1 is lowest, 10 is highest). This is a school speaking test for ' + (t.className || 'a school class') + ', not the official IELTS exam, so judge against what is good for a student of that grade and age: a student who does very well for their grade should score 9 or 10, and an average one around 6 or 7. These are NOT IELTS bands: use the full 1 to 10 scale and never cap a score at 9.' : 'Scores are IELTS bands from 0 to 9 in steps of 0.5, judged against the official IELTS descriptors for an adult candidate with no allowance for age or school grade. The maximum is 9; do not use a 10-point scale.';
+  const ex = school ? '{"fc":7.5,"lr":7,"gra":8,"pr":7,' : '{"fc":6.0,"lr":6.0,"gra":5.5,"pr":6.0,';
   L.push('The student is a non-native school learner.');
+  if (school) {
+    const cl = S.classes.find(function (x) { return x.id === t.classId; }) || {}, prof = [];
+    if (cl.age) prof.push('age ' + cl.age);
+    if (cl.level) prof.push('English level ' + cl.level + ' out of 5 (1 = beginner, 5 = advanced)');
+    if (cl.note) prof.push(cl.note);
+    if (prof.length) L.push('Class profile: ' + prof.join('; ') + '. Judge the student against this profile: a student who performs well for this profile should score about 8 to 10, and one who performs as you would expect for it about 6 to 7.');
+  }
   L.push('Questions the examiner asked:');
   (q.friendly || []).concat(q.p1 || []).forEach(function (x) { L.push('- Part 1: ' + x); });
   if (q.card) L.push('- Part 2 cue card: ' + q.card.t + ' (' + (q.card.b || []).join('; ') + ')');
   (q.p3 || []).forEach(function (x) { L.push('- Part 3: ' + x); });
   if (t.notes) L.push('Examiner notes: ' + t.notes);
   L.push('The recording of the whole test is attached as audio.');
-  const sys = 'You are an experienced IELTS Speaking examiner helping a classroom teacher grade a speaking test. Use the four IELTS Speaking criteria: Fluency and Coherence (fc), Lexical Resource (lr), Grammatical Range and Accuracy (gra) and Pronunciation (pr). ' + scale + ' The audio contains BOTH the examiner and the student, so judge only the student. The student may speak quietly, so listen carefully. Listen for pace, hesitation, clarity, word stress and intonation, and judge pronunciation from what you actually hear. Be fair and realistic, not generous. If the student barely speaks, say so and score accordingly. Reply with ONE JSON object and nothing else, in this shape: {"fc":6.0,"lr":6.0,"gra":5.5,"pr":6.0,"reasons":{"fc":"one sentence","lr":"one sentence","gra":"one sentence","pr":"one sentence"},"feedback":"...","followup":"..."}. "feedback" is 4 to 6 sentences written directly to the student in simple, encouraging English: first strengths, then the two most useful things to improve, quoting a short example from their own speech where possible. "followup" is 3 to 5 short lines, each starting with "- ", written to the student: where to improve and practice tasks for the next month, with one or two model improved sentences.';
+  const sys = 'You are an experienced IELTS Speaking examiner helping a classroom teacher grade a speaking test. Use the four IELTS Speaking criteria: Fluency and Coherence (fc), Lexical Resource (lr), Grammatical Range and Accuracy (gra) and Pronunciation (pr). ' + scale + ' The audio contains BOTH the examiner and the student, so judge only the student. The student may speak quietly, so listen carefully. Listen for pace, hesitation, clarity, word stress and intonation, and judge pronunciation from what you actually hear. Be fair and realistic, not generous. If the student barely speaks, say so and score accordingly. Reply with ONE JSON object and nothing else, in this shape: ' + ex + '"reasons":{"fc":"one sentence","lr":"one sentence","gra":"one sentence","pr":"one sentence"},"feedback":"...","followup":"..."}. "feedback" is 4 to 6 sentences written directly to the student in simple, encouraging English: first strengths, then the two most useful things to improve, quoting a short example from their own speech where possible. "followup" is 3 to 5 short lines, each starting with "- ", written to the student: where to improve and practice tasks for the next month, with one or two model improved sentences.';
   return { sys: sys, user: L.join('\n') };
 }
 function applyAI(t, r, overwrite) {
@@ -994,7 +1030,7 @@ function viewSettings() {
     lab('Quality for M4A and WebM (smaller = lighter files)') + sel('audio.kbps', au.kbps, [[16, '16 kbps (smallest)'], [24, '24 kbps (recommended)'], [32, '32 kbps'], [48, '48 kbps (best)']]) +
     '<div class="text-[11px] muted">MP3 isn\'t available from the browser recorder.</div>');
   h += sec('AI grading', '<div class="text-[11px] muted">The AI listens to the recording itself and drafts the four scores, feedback and where to improve. You can change everything. It uses Google Gemini, which has a free tier.</div>' +
-    lab('Gemini API key (free from Google AI Studio; kept only on this device)') + txt('ai.key', a.key, 'AIza…', 'password') + lab('Model') + txt('ai.model', a.model, 'gemini-3.6-flash') +
+    lab('Gemini API key (free from Google AI Studio; kept only on this device)') + txt('ai.key', a.key, 'AIza…', 'password') + lab('Model') + txt('ai.model', a.model, 'gemini-3.6-flash') + lab('Backup model (used if the main one is busy; leave empty for none)') + txt('ai.model2', a.model2, 'gemini-3.5-flash-lite') +
     '<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-chg="set" data-p="ai.auto" ' + (a.auto ? 'checked' : '') + '> Grade automatically after each test</label>' +
     '<div class="text-[11px]" style="color:#f59e0b">Privacy: the recording is sent to Google to be graded. On the free tier Google may use what you send to improve its products, so get permission first, or leave this blank and grade by hand.</div>');
   h += sec('Question bank', '<div class="text-xs muted">' + S.bank.friendly.length + ' friendly · ' + S.bank.p1.length + ' Part 1 · ' + S.bank.cards.length + ' Part 2 + 3 cue cards</div><button class="btn btn-acc w-full" data-act="openBank">' + ic('book', 16) + ' Open question bank, import and export</button>');
@@ -1119,7 +1155,7 @@ const ACT = {
     if (nTests && !confirm('Removing ' + gone.length + ' student(s) will also delete their ' + nTests + ' test result(s). Continue?')) return;
     gone.forEach(function (s) { wipeStudentTests(s.id); });
     const old = {}; c.students.forEach(function (s) { old[s.name.toLowerCase()] = s; });
-    c.name = name; c.students = names.map(function (n) { return old[n.toLowerCase()] || { id: uid(), name: n }; });
+    c.age = $('#cmAge').value.trim(); c.level = $('#cmLevel').value; c.note = $('#cmNote').value.trim(); c.name = name; c.students = names.map(function (n) { return old[n.toLowerCase()] || { id: uid(), name: n }; });
     S.tests.forEach(function (t) { if (t.classId === c.id) t.className = name; });
     if (isNew) S.classes.push(c);
     save(); closeSheet(); if (isNew) go('class', { classId: c.id }); else render();
